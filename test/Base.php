@@ -27,9 +27,8 @@ class Base extends \PHPUnit\Framework\TestCase
 	/**
 	 *
 	 */
-	function __construct($name = null, array $data = [], $dataName = '')
+	function setup() : void
 	{
-		parent::__construct($name, $data, $dataName);
 		$this->_pid = getmypid();
 		$this->_api_base = \OpenTHC\Config::get('openthc/pub/origin');
 
@@ -38,14 +37,9 @@ class Base extends \PHPUnit\Framework\TestCase
 
 		$this->_service_pk_b64 = \OpenTHC\Config::get('openthc/pub/public');
 		$this->_service_pk_bin = Sodium::b64decode($this->_service_pk_b64);
+
 		$this->_service_sk_b64 = \OpenTHC\Config::get('openthc/pub/secret');
 		$this->_service_sk_bin = Sodium::b64decode($this->_service_sk_b64);
-
-	}
-
-	function setup() : void
-	{
-		// Do Stuff?
 	}
 
 	function _curl_delete(string $path, $head=[])
