@@ -6,6 +6,8 @@
  * SPDX-License-Identifier: MIT
  */
 
+declare(strict_types=1);
+
 namespace OpenTHC\Pub\Test\Message;
 
 use OpenTHC\Sodium;

@@ -5,6 +5,8 @@
  * SPDX-License-Identifier: MIT
  */
 
+declare(strict_types=1);
+
 error_reporting(E_ALL & ~E_NOTICE & ~E_WARNING);
 
 openlog('openthc-pub', LOG_ODELAY|LOG_PID, LOG_LOCAL0);

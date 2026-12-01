@@ -6,6 +6,8 @@
  * SPDX-License-Identifier: MIT
  */
 
+declare(strict_types=1);
+
 require_once(dirname(__DIR__) . '/boot.php');
 
 // Default Option
