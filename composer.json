@@ -10,8 +10,7 @@
 		}
 	},
 	"require": {
-		"openthc/common": "dev-debian-13",
-		"php-di/php-di": "7.0.7"
+		"openthc/common": "dev-debian-13"
 	},
 	"require-dev": {
 		"phpmd/phpmd": "2.15.0",
