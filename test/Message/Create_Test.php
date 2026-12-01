@@ -3,7 +3,7 @@
  * Test Message Create
  * From A to B and B to A
  *
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: GPL-3.0-only
  */
 
 declare(strict_types=1);

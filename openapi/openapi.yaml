@@ -1,7 +1,7 @@
 #
 # (c) 2022 OpenTHC, Inc.
-# This file is part of OpenTHC Pub released under MIT License
-# SPDX-License-Identifier: MIT
+#
+# SPDX-License-Identifier: GPL-3.0-only
 #
 # OpenTHC API
 #
@@ -17,7 +17,7 @@ info:
     url: https://openthc.com/
     email: code@openthc.com
   license:
-    name: MIT
+    name: GPL-3.0-only
   termsOfService: https://openthc.com/about/tos
 
 

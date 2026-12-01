@@ -22,7 +22,7 @@
 		"url": "git+https://gitlab.com/openthc/pub.git"
 	},
 	"author": "OpenTHC, Inc.",
-	"license": "MIT",
+	"license": "GPL-3.0-only",
 	"bugs": {
 		"url": "https://gitlab.com/openthc/pub/issues"
 	},

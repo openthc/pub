@@ -2,7 +2,7 @@
 /**
  * OpenTHC Pub Main Entrypoint
  *
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: GPL-3.0-only
  */
 
 header('cache-control: no-store'); //no-cache, must-revalidate');

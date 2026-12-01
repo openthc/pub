@@ -3,7 +3,7 @@
 /**
  * Initialise the System
  *
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: GPL-3.0-only
  */
 
 $config_file = sprintf('%s/etc/config.php', __DIR__);
