@@ -14,9 +14,9 @@ use OpenTHC\Sodium;
 class Update_Test extends \OpenTHC\Pub\Test\Base
 {
 	/**
-	 * @test
+	 *
 	 */
-	function update_message()
+	function test_update_message() : void
 	{
 		$kp = sodium_crypto_box_keypair();
 
@@ -95,9 +95,9 @@ class Update_Test extends \OpenTHC\Pub\Test\Base
 	}
 
 	/**
-	 * @test
+	 *
 	 */
-	function update_account_b_post_text()
+	function test_update_account_b_post_text() : void
 	{
 		$kp = sodium_crypto_box_keypair();
 
@@ -176,9 +176,9 @@ class Update_Test extends \OpenTHC\Pub\Test\Base
 	}
 
 	/**
-	 * @test
+	 *
 	 */
-	function update_account_c_post_pdf()
+	function test_update_account_c_post_pdf() : void
 	{
 		$kp = sodium_crypto_box_keypair();
 

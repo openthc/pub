@@ -12,9 +12,9 @@ namespace OpenTHC\Pub\Test;
 class Config_Test extends Base
 {
 	/**
-	 * @test
+	 *
 	 */
-	function config()
+	function test_config() : void
 	{
 		$key_list = [];
 		$key_list[] = 'database/pub';

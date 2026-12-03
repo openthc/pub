@@ -14,9 +14,9 @@ use OpenTHC\Sodium;
 class Update_Test extends \OpenTHC\Pub\Test\Base
 {
 	/**
-	 * @test
+	 *
 	 */
-	function update_profile_as_self()
+	function test_update_profile_as_self() : void
 	{
 		$req_path = $_ENV['OPENTHC_TEST_LICENSE_A_PK'];
 
@@ -61,9 +61,8 @@ class Update_Test extends \OpenTHC\Pub\Test\Base
 
 	/**
 	 *
-	 * @test
 	 */
-	function update_profile_that_does_not_exist()
+	function test_update_profile_that_does_not_exist() : void
 	{
 		$kp = sodium_crypto_box_keypair();
 		$pk = Sodium::b64encode(sodium_crypto_box_publickey($kp));
@@ -114,10 +113,8 @@ class Update_Test extends \OpenTHC\Pub\Test\Base
 	/**
 	 * A Profile that Doesn't Exist
 	 * An Encryption that is valid but not to the right person
-	 *
-	 * @test
 	 */
-	function bad_encrypt_to_null_profile()
+	function test_bad_encrypt_to_null_profile() : void
 	{
 		$kp = sodium_crypto_box_keypair();
 		$pk = sodium_crypto_box_publickey($kp);

@@ -14,9 +14,9 @@ use OpenTHC\Sodium;
 class Create_Fail_Test extends \OpenTHC\Pub\Test\Base
 {
 	/**
-	 * @test
+	 *
 	 */
-	function create_profile_fail_auth_none()
+	function test_create_profile_fail_auth_none() : void
 	{
 		$kp = sodium_crypto_box_keypair();
 		$pk = sodium_crypto_box_publickey($kp);
@@ -40,9 +40,9 @@ class Create_Fail_Test extends \OpenTHC\Pub\Test\Base
 	}
 
 	/**
-	 * @test
+	 *
 	 */
-	function create_profile_fail_no_auth_profile()
+	function test_create_profile_fail_no_auth_profile() : void
 	{
 		$kp = sodium_crypto_box_keypair();
 		$pk = sodium_crypto_box_publickey($kp);
@@ -84,9 +84,9 @@ class Create_Fail_Test extends \OpenTHC\Pub\Test\Base
 	}
 
 	/**
-	 * @test
+	 *
 	 */
-	function create_profile_fail_auth_invalid()
+	function test_create_profile_fail_auth_invalid() : void
 	{
 		$kp1 = sodium_crypto_box_keypair();
 		$pk1 = sodium_crypto_box_publickey($kp1);

@@ -14,10 +14,9 @@ use OpenTHC\Sodium;
 class Create_Fail_Test extends \OpenTHC\Pub\Test\Base
 {
 	/**
-	 * @test
 	 * Try to put a message w/o authentication
 	 */
-	function no_authorization()
+	function test_no_authorization() : void
 	{
 		$message_file = sprintf('%s.json', _ulid());
 		$message_seed = sprintf('%s.%s', $_ENV['OPENTHC_TEST_LICENSE_A_PK'], $message_file);
@@ -26,7 +25,7 @@ class Create_Fail_Test extends \OpenTHC\Pub\Test\Base
 		$message_pk = sodium_crypto_box_publickey($message_kp);
 		$message_sk = sodium_crypto_box_secretkey($message_kp);
 
-		$message_data = json_encode([
+		$req_body = json_encode([
 			'@version' => 'TEST',
 			'inventory' => [],
 			'product' => [],
@@ -53,10 +52,9 @@ class Create_Fail_Test extends \OpenTHC\Pub\Test\Base
 	}
 
 	/**
-	 * @test
 	 * Write to Unknown Profile a Message named $ULID.json
 	 */
-	function unknown_target_profile()
+	function test_unknown_target_profile() : void
 	{
 		$source_profile_pk = $_ENV['OPENTHC_TEST_LICENSE_B_PK'];
 		$source_profile_sk = $_ENV['OPENTHC_TEST_LICENSE_B_SK'];
@@ -69,6 +67,7 @@ class Create_Fail_Test extends \OpenTHC\Pub\Test\Base
 
 		$req_path = sprintf('%s/%s.json', Sodium::b64encode($target_profile_pk), _ulid());
 
+		$message_auth = '';
 		$req_auth = $this->create_req_auth([
 			'message' => $message_auth,
 		]);
@@ -114,10 +113,9 @@ class Create_Fail_Test extends \OpenTHC\Pub\Test\Base
 	}
 
 	/**
-	 * @test
 	 * Write to Known Profile from and Unknown Source
 	 */
-	function unknown_source_profile()
+	function test_unknown_source_profile() : void
 	{
 		$source_profile_seed = 'PROFILE_404';
 		$source_profile_seed = sodium_crypto_generichash($source_profile_seed, '', SODIUM_CRYPTO_GENERICHASH_KEYBYTES);

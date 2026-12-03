@@ -10,13 +10,14 @@ declare(strict_types=1);
 namespace OpenTHC\Pub\Test\Message;
 
 use OpenTHC\Sodium;
+use PHPUnit\Framework\Attributes\Depends;
 
 class Delete_Test extends \OpenTHC\Pub\Test\Base
 {
 	/**
-	 * @test
+	 *
 	 */
-	function create_message() : string
+	function test_create_message() : string
 	{
 		$seed = sodium_crypto_generichash('TEST MESSAGE TO DELETE', '', SODIUM_CRYPTO_GENERICHASH_KEYBYTES);
 		$message_kp = sodium_crypto_box_seed_keypair($seed);
@@ -59,11 +60,9 @@ class Delete_Test extends \OpenTHC\Pub\Test\Base
 
 	/**
 	 * Does delete work?
-	 *
-	 * @test
-	 * @depends create_message
 	 */
-	function missing_auth_box(string $msg_path) : string
+	#[Depends('test_create_message')]
+	function test_missing_auth_box(string $msg_path) : string
 	{
 		$this->assertMatchesRegularExpression('/^[\w\-]{43}\/\w+/', $msg_path);
 
@@ -85,11 +84,9 @@ class Delete_Test extends \OpenTHC\Pub\Test\Base
 
 	/**
 	 * Does delete give a 400 if your argument parameter is bad?
-	 *
-	 * @test
-	 * @depends missing_auth_box
 	 */
-	function missing_message_auth_box(string $msg_path) : string
+	#[Depends('test_missing_auth_box')]
+	function test_missing_message_auth_box(string $msg_path) : string
 	{
 		$res = $this->_curl_get($msg_path);
 		$this->assertEquals(200, $res['code']);
@@ -117,11 +114,9 @@ class Delete_Test extends \OpenTHC\Pub\Test\Base
 
 	/**
 	 * Should 403 if you use a key that doesn't match
-	 *
-	 * @test
-	 * @depends missing_message_auth_box
 	 */
-	function incorrect_message_auth_box(string $msg_path) : string
+	#[Depends('test_missing_message_auth_box')]
+	function test_incorrect_message_auth_box(string $msg_path) : string
 	{
 		$res = $this->_curl_get($msg_path);
 		$this->assertEquals(200, $res['code']);
@@ -158,11 +153,9 @@ class Delete_Test extends \OpenTHC\Pub\Test\Base
 
 	/**
 	 * Return a 404 if choosing someone else's message or a non-existant one
-	 *
-	 * @test
-	 * @depends incorrect_message_auth_box
 	 */
-	function delete(string $msg_path) : void
+	#[Depends('test_incorrect_message_auth_box')]
+	function test_delete(string $msg_path) : void
 	{
 		$seed = sodium_crypto_generichash('TEST MESSAGE TO DELETE', '', SODIUM_CRYPTO_GENERICHASH_KEYBYTES);
 		$message_kp = sodium_crypto_box_seed_keypair($seed);
@@ -176,7 +169,11 @@ class Delete_Test extends \OpenTHC\Pub\Test\Base
 			'message' => $message_auth
 		]);
 
-		$res = $this->_curl_get($msg_path, $req_auth);
+		$req_head = [
+			'authorization' => sprintf('OpenTHC %s.%s', $this->_api_client_pk, $req_auth),
+		];
+
+		$res = $this->_curl_get($msg_path, $req_head);
 		$this->assertEquals(200, $res['code']);
 		$this->assertEquals('text/plain;charset=UTF-8', $res['type']);
 
@@ -210,7 +207,7 @@ class Delete_Test extends \OpenTHC\Pub\Test\Base
 	}
 
 	/**
-	 * @twest
+	 * Disabled, rename to test_not_found() to enable
 	 */
 	function not_found() : void
 	{

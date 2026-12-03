@@ -11,23 +11,23 @@ namespace OpenTHC\Pub\Test;
 
 use OpenTHC\Sodium;
 
-class Base extends \PHPUnit\Framework\TestCase
+abstract class Base extends \PHPUnit\Framework\TestCase
 {
-	protected $_pid = null;
-	protected $_api_base = '';
+	protected int|false $_pid = false;
+	protected string $_api_base = '';
 
-	protected $_api_client_pk = '';
-	protected $_api_client_sk = '';
+	protected string $_api_client_pk = '';
+	protected string $_api_client_sk = '';
 
-	protected $_service_pk_b64 = '';
-	protected $_service_pk_bin = '';
-	protected $_service_sk_b64 = '';
-	protected $_service_sk_bin = '';
+	protected string $_service_pk_b64 = '';
+	protected string $_service_pk_bin = '';
+	protected string $_service_sk_b64 = '';
+	protected string $_service_sk_bin = '';
 
 	/**
 	 *
 	 */
-	function setup() : void
+	protected function setUp() : void
 	{
 		$this->_pid = getmypid();
 		$this->_api_base = \OpenTHC\Config::get('openthc/pub/origin');
@@ -42,7 +42,7 @@ class Base extends \PHPUnit\Framework\TestCase
 		$this->_service_sk_bin = Sodium::b64decode($this->_service_sk_b64);
 	}
 
-	function _curl_delete(string $path, $head=[])
+	function _curl_delete(string $path, array $head=[]) : array
 	{
 		$head = $this->_curl_header_fix($head);
 
@@ -60,7 +60,7 @@ class Base extends \PHPUnit\Framework\TestCase
 		];
 
 	}
-	function _curl_header_fix($head0=[])
+	function _curl_header_fix(array $head0=[]) : array
 	{
 		$head1 = array_merge([
 			'accept' => 'application/json',
@@ -76,7 +76,7 @@ class Base extends \PHPUnit\Framework\TestCase
 
 	}
 
-	function _curl_get(string $path, $head=[])
+	function _curl_get(string $path, array $head=[]) : array
 	{
 		$head = $this->_curl_header_fix($head);
 
@@ -94,7 +94,7 @@ class Base extends \PHPUnit\Framework\TestCase
 
 	}
 
-	function _curl_post(string $path, $head=[], $body)
+	function _curl_post(string $path, array $head, string $body) : array
 	{
 		$head = $this->_curl_header_fix(array_merge([
 			'content-length' => strlen($body),
@@ -117,7 +117,7 @@ class Base extends \PHPUnit\Framework\TestCase
 
 	}
 
-	function _curl_put(string $path, $head=[], $body)
+	function _curl_put(string $path, array $head, string $body) : array
 	{
 		$head = $this->_curl_header_fix(array_merge([
 			'content-length' => strlen($body),
@@ -142,7 +142,7 @@ class Base extends \PHPUnit\Framework\TestCase
 	/**
 	 *
 	 */
-	function create_req_auth($add=[])
+	function create_req_auth(array $add=[]) : string
 	{
 		$req_auth = array_merge([
 			'service' => _ulid(),

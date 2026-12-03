@@ -6,6 +6,20 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
+
+	// Show deprecations (PHP and PHPUnit) with details on the command line:
+	// 	./vendor/bin/phpunit -c test/phpunit.xml.dist --display-deprecations --display-phpunit-deprecations
+
+	// Or everything (deprecations, notices, warnings, skipped, incomplete):
+	// 	./vendor/bin/phpunit -c test/phpunit.xml.dist --display-all-issues
+
+	// Stop on the first deprecation:
+	// 	./vendor/bin/phpunit -c test/phpunit.xml.dist --stop-on-deprecation
+
+	// Migrate this file after a PHPUnit upgrade (PHPUnit also warns on load if it does not match the schema):
+	// 	./vendor/bin/phpunit -c test/phpunit.xml.dist --migrate-configuration
+
+
 declare(strict_types=1);
 
 require_once(dirname(__DIR__) . '/boot.php');

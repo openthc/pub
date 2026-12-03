@@ -11,10 +11,11 @@ declare(strict_types=1);
 namespace OpenTHC\Pub\Test\Message;
 
 use OpenTHC\Sodium;
+use PHPUnit\Framework\Attributes\Depends;
 
 class Create_Test extends \OpenTHC\Pub\Test\Base
 {
-	static function setupBeforeClass() : void
+	static function setUpBeforeClass() : void
 	{
 		$dbc = _dbc();
 		$dbc->query('DELETE FROM message WHERE id = :pk', [ ':pk' => sprintf('%s/%s', $_ENV['OPENTHC_TEST_LICENSE_A_PK'], $_ENV['OPENTHC_TEST_LICENSE_B_PK']) ]);
@@ -25,9 +26,9 @@ class Create_Test extends \OpenTHC\Pub\Test\Base
 	}
 
 	/**
-	 * @test
+	 *
 	 */
-	function create_a_to_public()
+	function test_create_a_to_public() : void
 	{
 		$message_file = sprintf('%s.json', _ulid());
 		$message_seed = sprintf('%s.%s', $_ENV['OPENTHC_TEST_LICENSE_A_PK'], $message_file);
@@ -57,7 +58,7 @@ class Create_Test extends \OpenTHC\Pub\Test\Base
 		$message_path = Sodium::b64encode($message_pk);
 
 		$req_path = sprintf('%s/%s', $message_path, $message_file);
-		$res = $this->_curl_post($req_path, $req_head, $req_body);
+		$res = $this->_curl_post($req_path, $req_head, $message_data);
 		$this->assertEquals(201, $res['code']);
 		$this->assertEquals('application/json', $res['type']);
 
@@ -70,9 +71,9 @@ class Create_Test extends \OpenTHC\Pub\Test\Base
 	}
 
 	/**
-	 * @test
+	 *
 	 */
-	function message_a_to_b_plain()
+	function test_message_a_to_b_plain() : void
 	{
 		$pk_source_b64 = $_ENV['OPENTHC_TEST_LICENSE_A_PK'];
 		$pk_source_bin = \OpenTHC\Sodium::b64decode($pk_source_b64);
@@ -124,11 +125,9 @@ class Create_Test extends \OpenTHC\Pub\Test\Base
 
 	/**
 	 * Profile A Should be Able To Read
-	 *
-	 * @test
-	 * @depends message_a_to_b
 	 */
-	// function message_a_to_b_read()
+	// #[Depends('test_message_a_to_b_plain')]
+	// function test_message_a_to_b_read() : void
 	// {
 	// 	$res = $this->get_message_zero($_ENV['OPENTHC_TEST_LICENSE_B_SK'], $_ENV['OPENTHC_TEST_LICENSE_B_PK']);
 	// 	$this->assertNotEmpty($res['id']);
@@ -154,9 +153,9 @@ class Create_Test extends \OpenTHC\Pub\Test\Base
 	// }
 
 	/**
-	 * @test
+	 *
 	 */
-	function message_b_to_a()
+	function test_message_b_to_a() : string
 	{
 		// $source_pk_b64 = $_ENV['OPENTHC_TEST_LICENSE_B_PK'];
 		// $source_pk_bin = \OpenTHC\Sodium::b64decode($source_pk_b64);
@@ -197,10 +196,10 @@ class Create_Test extends \OpenTHC\Pub\Test\Base
 	}
 
 	/**
-	 * @test
-	 * @depends message_b_to_a
+	 *
 	 */
-	function b_to_a_only_a_can_read($msg_path)
+	#[Depends('test_message_b_to_a')]
+	function test_b_to_a_only_a_can_read(string $msg_path) : void
 	{
 		$req_auth = $this->create_req_auth();
 		$req_path = $msg_path;
@@ -236,9 +235,9 @@ class Create_Test extends \OpenTHC\Pub\Test\Base
 	}
 
 	/**
-	 * @test
+	 *
 	 */
-	function message_a_to_random_crypt()
+	function test_message_a_to_random_crypt() : void
 	{
 		$target_kp0 = sodium_crypto_box_keypair();
 		$target_pk_bin = sodium_crypto_box_publickey($target_kp0);
@@ -299,9 +298,9 @@ class Create_Test extends \OpenTHC\Pub\Test\Base
 	}
 
 	/**
-	 * @disabled-test
-	 * @depends message_a_to_random
+	 * Disabled, rename to test_message_random_to_a() to enable
 	 */
+	#[Depends('test_message_a_to_random_crypt')]
 	function message_random_to_a()
 	{
 		$raw = sodium_crypto_box_keypair();

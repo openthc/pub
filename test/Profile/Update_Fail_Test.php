@@ -14,9 +14,9 @@ use OpenTHC\Sodium;
 class Update_Fail_Test extends \OpenTHC\Pub\Test\Base
 {
 	/**
-	 * @test
+	 *
 	 */
-	function update_profile_as_null()
+	function test_update_profile_as_null() : void
 	{
 		$req_path = $_ENV['OPENTHC_TEST_LICENSE_A_PK'];
 		$req_body = json_encode([

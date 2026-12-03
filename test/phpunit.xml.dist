@@ -4,26 +4,53 @@
 -->
 <phpunit
 	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-	xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.3/phpunit.xsd"
+	xsi:noNamespaceSchemaLocation="../vendor/phpunit/phpunit/phpunit.xsd"
 	backupGlobals="false"
-	backupStaticAttributes="false"
+	backupStaticProperties="false"
 	bootstrap="../boot.php"
 	cacheResult="false"
 	colors="false"
-	convertErrorsToExceptions="true"
-	convertNoticesToExceptions="true"
-	convertWarningsToExceptions="true"
+	defaultTestSuite="All"
+	displayDetailsOnPhpunitDeprecations="true"
+	displayDetailsOnTestsThatTriggerDeprecations="true"
+	displayDetailsOnTestsThatTriggerErrors="true"
+	displayDetailsOnTestsThatTriggerNotices="true"
+	displayDetailsOnTestsThatTriggerWarnings="true"
+	failOnDeprecation="false"
+	failOnPhpunitDeprecation="false"
+	failOnNotice="false"
+	failOnWarning="true"
 	processIsolation="false"
 	stopOnError="true"
-	stopOnFailure="true"
+	stopOnFailure="false"
 	stopOnRisky="true"
 	timeoutForSmallTests="2"
 	timeoutForMediumTests="8"
 	timeoutForLargeTests="32"
-	verbose="false"
 	>
 
+	<!--
+		Issues (deprecations, notices, warnings) are only reported when triggered from code listed here.
+		The tests talk to the service over HTTP, so deprecations raised inside PHP-FPM
+		will be in that error log, not in this output.
+	-->
+	<source
+		ignoreIndirectDeprecations="true"
+		ignoreSuppressionOfDeprecations="true"
+		ignoreSuppressionOfPhpDeprecations="true"
+		>
+		<include>
+			<directory>../lib</directory>
+			<directory>../test</directory>
+			<file>../boot.php</file>
+		</include>
+	</source>
+
 	<php>
+
+		<!-- Report everything, deprecations included; note that boot.php also calls error_reporting() -->
+		<ini name="error_reporting" value="-1" />
+		<ini name="display_errors" value="1" />
 
 		<!-- PHPUnit populates $_ENV with these -->
 		<!-- And one can overwrite these values from standard process environment vars -->

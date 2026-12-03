@@ -10,13 +10,14 @@ declare(strict_types=1);
 namespace OpenTHC\Pub\Test\Message;
 
 use OpenTHC\Sodium;
+use PHPUnit\Framework\Attributes\Depends;
 
 class Update_Fail_Test extends \OpenTHC\Pub\Test\Base
 {
 	/**
-	 * @test
+	 *
 	 */
-	function create_message()
+	function test_create_message() : string
 	{
 		$kp = sodium_crypto_box_keypair();
 
@@ -69,10 +70,10 @@ class Update_Fail_Test extends \OpenTHC\Pub\Test\Base
 	}
 
 	/**
-	 * @test
-	 * @depends create_message
+	 *
 	 */
-	function update_message_fail(string $req_path)
+	#[Depends('test_create_message')]
+	function test_update_message_fail(string $req_path) : void
 	{
 		// New Auth
 		$message_kp = sodium_crypto_box_keypair();

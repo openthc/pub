@@ -10,13 +10,14 @@ declare(strict_types=1);
 namespace OpenTHC\Pub\Test\Profile;
 
 use OpenTHC\Sodium;
+use PHPUnit\Framework\Attributes\Group;
 
 class Create_Test extends \OpenTHC\Pub\Test\Base
 {
 	/**
 	 *
 	 */
-	static function setupBeforeClass() : void
+	static function setUpBeforeClass() : void
 	{
 		$dbc = _dbc();
 		$dbc->query('DELETE FROM profile WHERE id = :pk', [ ':pk' => $_ENV['OPENTHC_TEST_LICENSE_A_PK'] ]);
@@ -25,10 +26,10 @@ class Create_Test extends \OpenTHC\Pub\Test\Base
 	}
 
 	/**
-	 * @test
-	 * @group account
+	 *
 	 */
-	function account_does_not_exist()
+	#[Group('account')]
+	function test_account_does_not_exist() : void
 	{
 		$rand_kp = sodium_crypto_box_keypair();
 		$rand_pk_bin = sodium_crypto_box_publickey($rand_kp);
@@ -62,9 +63,9 @@ class Create_Test extends \OpenTHC\Pub\Test\Base
 	}
 
 	/**
-	 * @test
+	 *
 	 */
-	function create_profile_abc()
+	function test_create_profile_abc() : void
 	{
 		$profile_list = [
 			[

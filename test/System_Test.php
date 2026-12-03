@@ -12,9 +12,9 @@ namespace OpenTHC\Pub\Test;
 class System_Test extends Base
 {
 	/**
-	 * @test
+	 *
 	 */
-	function has_config()
+	function test_has_config() : void
 	{
 		$chk = \OpenTHC\Config::get('openthc/pub/origin');
 		$this->assertNotEmpty($chk);
@@ -33,12 +33,13 @@ class System_Test extends Base
 	}
 
 	/**
-	 * @test
+	 *
 	 */
-	function has_system_public()
+	function test_has_system_public() : void
 	{
 		// Has the Registered Endpoint
 		$url = sprintf('%s/pk', $this->_api_base);
+		echo "URL:$url\n";
 		$req = _curl_init($url);
 		$res = curl_exec($req);
 		$inf = curl_getinfo($req);
