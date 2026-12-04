@@ -1,0 +1,88 @@
+#
+# OpenTHC Docker Caddyfile
+#
+
+{
+	auto_https off
+
+	log default {
+		output file /var/log/caddy/access.log
+		level info
+		include http.log.access admin.api
+	}
+
+	metrics {
+		per_host
+	}
+
+}
+
+# Fake a 404 for files that *are* in the webroot
+# we just don't want people to see them
+(common404) {
+	@fake404 {
+		path /.env
+		path /.git
+		path /.user.ini
+		path /info.php
+		path /main.php
+		path /wp-login.php
+		path /wp-admin/
+	}
+	respond @fake404 404
+}
+
+http:// {
+
+	root * /opt/openthc/pub/webroot/
+	log
+	encode
+	import common404
+	file_server
+
+	# Limit Methods
+	@denied_methods {
+		not method DELETE GET HEAD OPTIONS POST PUT
+	}
+	respond @denied_methods 405
+
+	# Headers
+	header {
+		referrer-policy "same-origin"
+		x-content-type-options "nosniff"
+		x-frame-options "deny"
+		x-xss-protection "1; mode=block"
+	}
+
+	# Static Paths
+	@static_paths {
+		path / /favicon.ico /css/* /img/* /js/* /output/* /pub/* /vendor/*
+	}
+	handle @static_paths {
+		file_server
+	}
+
+	# PHP Everything Else
+	handle {
+		php_fastcgi unix//run/php/php8.4-fpm.sock {
+			env UNIQUE_ID {http.request.uuid}
+			try_files {path} {path}/index.php /main.php
+		}
+	}
+
+	# Pretty Error Pages
+	handle_errors {
+
+		root * /var/www/error-pages
+
+		@pretty_page file /{err.status_code}.html
+		handle @pretty_page {
+			rewrite * {file_match.relative}
+			file_server
+		}
+
+		handle {
+			respond "{err.status_code} {err.status_text}" {err.status_code}
+		}
+	}
+}
