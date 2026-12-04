@@ -5,21 +5,29 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
+declare(strict_types=1);
+
 namespace OpenTHC\Pub\Controller;
 
+use OpenTHC\HTTP\Response;
 use OpenTHC\Sodium;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
 
 class Message extends Base
 {
-	protected $service_auth;
-	protected $profile_auth;
+	protected mixed $service_auth = null;
+	protected mixed $profile_auth = null;
 
 	/**
 	 *
 	 */
-	function del($REQ, $RES, $ARG)
+	/**
+	 * @param array<string, string> $ARG
+	 */
+	function del(ServerRequestInterface $REQ, Response $RES, array $ARG) : ResponseInterface
 	{
-		$chk = $this->authClientVerify($RES);
+		$chk = $this->authClientVerify($REQ);
 		if (200 != $chk['code']) {
 			$ret_data = $chk;
 			$ret_code = $ret_data['code'];
@@ -36,7 +44,7 @@ class Message extends Base
 
 		$Profile0 = $dbc->fetchRow('SELECT id FROM profile WHERE id = :p0', [ ':p0' => $ARG['pk'] ]);
 		if ( ! empty($Profile0['id'])) {
-			return $this->delAsProfile($REQ, $RES, $ARG, $chk_auth);
+			return $this->delAsProfile($REQ, $RES, $ARG, $client_auth);
 		}
 
 		// Needs Message Auth
@@ -56,7 +64,7 @@ class Message extends Base
 				'meta' => [ 'note' => 'Invalid Request [PCM-187]' ]
 			], 403);
 		}
-		if (sodium_compare($message_pk, $message_auth) !== 0) {
+		if ( ! hash_equals($message_pk, $message_auth)) {
 			return $RES->withJSON([
 				'data' => null,
 				'meta' => [ 'note' => 'Invalid Message Authentication [PCM-062]' ]
@@ -100,13 +108,15 @@ class Message extends Base
 	/**
 	 *
 	 */
-	function get($REQ, $RES, $ARG)
+	/**
+	 * @param array<string, string> $ARG
+	 */
+	function get(ServerRequestInterface $REQ, Response $RES, array $ARG) : ResponseInterface
 	{
-		$want_list = explode(',', $_SERVER['HTTP_ACCEPT']);
-		$want_type = strtolower($want_list[0]);
+		$want_type = $this->getWantType($REQ);
 
 		// Is there any AUTH Header?
-		$chk = $this->authClientVerify($RES);
+		$chk = $this->authClientVerify($REQ);
 		$client_auth = $chk['data'];
 
 		// Am I A Profile?
@@ -131,9 +141,8 @@ class Message extends Base
 			];
 			switch ($want_type) {
 				case 'text/html':
-					$RES = $RES->withStatus(404);
-					return $RES->write(sprintf('<h1>%s</h1>', $ret_data['meta']['note']));
-					break;
+					$RES->getBody()->write(sprintf('<h1>%s</h1>', $ret_data['meta']['note']));
+					return $RES->withStatus(404)->withHeader('content-type', 'text/html; charset=utf-8');
 				default:
 			}
 
@@ -144,7 +153,11 @@ class Message extends Base
 
 	}
 
-	function getAsProfile($REQ, $RES, $ARG, $Profile0, $client_auth)
+	/**
+	 * @param array<string, string> $ARG
+	 * @param array<string, mixed> $Profile0
+	 */
+	function getAsProfile(ServerRequestInterface $REQ, Response $RES, array $ARG, array $Profile0, mixed $client_auth) : ResponseInterface
 	{
 		// $message_pk = $ARG['pk'];
 		if (empty($client_auth->profile)) {
@@ -162,7 +175,7 @@ class Message extends Base
 				'meta' => [ 'note' => 'Invalid Request [PCM-187]' ]
 			], 403);
 		}
-		if (sodium_compare($Profile0['id'], $profile_auth) !== 0) {
+		if ( ! hash_equals($Profile0['id'], $profile_auth)) {
 			return $RES->withJSON([
 				'data' => null,
 				'meta' => [ 'note' => 'Invalid Profile Message Authentication [PCM-185]' ]
@@ -178,9 +191,12 @@ class Message extends Base
 	/**
 	 *
 	 */
-	function put($REQ, $RES, $ARG)
+	/**
+	 * @param array<string, string> $ARG
+	 */
+	function put(ServerRequestInterface $REQ, Response $RES, array $ARG) : ResponseInterface
 	{
-		$chk = $this->authClientVerify($RES);
+		$chk = $this->authClientVerify($REQ);
 		if (200 != $chk['code']) {
 			$ret_data = $chk;
 			$ret_code = $ret_data['code'];
@@ -194,7 +210,7 @@ class Message extends Base
 		$msg['name'] = $ARG['path'];
 
 		// Type
-		$msg['type'] = strtolower(strtok($_SERVER['CONTENT_TYPE'], ';'));
+		$msg['type'] = $this->getContentType($REQ);
 		switch ($msg['type']) {
 			case 'application/json':
 			case 'application/octet-stream':
@@ -211,7 +227,7 @@ class Message extends Base
 				], 400);
 		}
 
-		$msg['body'] = file_get_contents('php://input');
+		$msg['body'] = (string)$REQ->getBody();
 
 		// Am I A Profile?
 		$dbc = _dbc();
@@ -239,7 +255,7 @@ class Message extends Base
 		}
 		// Compare PK
 		// Are the Contents of the Decrypted Thing what we want?
-		if (sodium_compare($message_pk, $message_auth) !== 0) {
+		if ( ! hash_equals($message_pk, $message_auth)) {
 			return $RES->withJSON([
 				'data' => null,
 				'meta' => [ 'note' => 'Invalid Message Authentication [PCM-194]' ]
@@ -284,7 +300,11 @@ class Message extends Base
 	 * Writing to the Endpoint w/Message Authorization and Matching MESSAGE_KEY Updates the Message to this Profile
 	 *    Or do we allow to write ONCE?
 	 */
-	function putAsProfile($REQ, $RES, $ARG, $chk_auth, $msg)
+	/**
+	 * @param array<string, string> $ARG
+	 * @param array<string, string> $msg
+	 */
+	function putAsProfile(ServerRequestInterface $REQ, Response $RES, array $ARG, mixed $chk_auth, array $msg) : ResponseInterface
 	{
 		$dbc = _dbc();
 
@@ -314,7 +334,7 @@ class Message extends Base
 
 	}
 
-	function sendMessage($RES, string $id)
+	function sendMessage(Response $RES, string $id) : ResponseInterface
 	{
 		$dbc = _dbc();
 
@@ -342,14 +362,15 @@ class Message extends Base
 
 		$RES = $RES->withHeader('content-type', $msg['type']);
 
-		return $RES->withBody(new \Slim\Http\Stream($msg['body']));
+		// pgsql returns bytea as a stream resource; streamFor() accepts that or a string
+		return $RES->withBody(\GuzzleHttp\Psr7\Utils::streamFor($msg['body']));
 
 	}
 
 	/**
-	 *
+	 * @param array<string, string> $rec
 	 */
-	function _insert_file($rec)
+	function _insert_file(array $rec) : bool
 	{
 		$dbc = _dbc();
 
@@ -358,12 +379,12 @@ class Message extends Base
 		VALUES (:p0, :n1, :s1, :t1, :b1)
 		SQL;
 
-		$cmd = $dbc->prepare($sql, null);
-		$cmd->bindParam(':p0', $rec['id']);
-		$cmd->bindParam(':n1', $rec['name']);
-		$cmd->bindParam(':s1', strlen($rec['body']));
-		$cmd->bindParam(':t1', $rec['type']);
-		$cmd->bindParam(':b1', $rec['body'], \PDO::PARAM_LOB);
+		$cmd = $dbc->prepare($sql);
+		$cmd->bindValue(':p0', $rec['id']);
+		$cmd->bindValue(':n1', $rec['name']);
+		$cmd->bindValue(':s1', strlen($rec['body']), \PDO::PARAM_INT);
+		$cmd->bindValue(':t1', $rec['type']);
+		$cmd->bindValue(':b1', $rec['body'], \PDO::PARAM_LOB);
 		$ret = $cmd->execute();
 
 		return $ret;
@@ -371,9 +392,9 @@ class Message extends Base
 	}
 
 	/**
-	 *
+	 * @param array<string, string> $rec
 	 */
-	function _upsert_file($rec)
+	function _upsert_file(array $rec) : bool
 	{
 		$dbc = _dbc();
 
@@ -385,12 +406,12 @@ class Message extends Base
 		SET updated_at = now(), name = :n1, size = :s1, type = :t1, body = :b1
 		SQL;
 
-		$cmd = $dbc->prepare($sql, null);
-		$cmd->bindParam(':p0', $rec['id']);
-		$cmd->bindParam(':n1', $rec['name']);
-		$cmd->bindParam(':s1', strlen($rec['body']));
-		$cmd->bindParam(':t1', $rec['type']);
-		$cmd->bindParam(':b1', $rec['body'], \PDO::PARAM_LOB);
+		$cmd = $dbc->prepare($sql);
+		$cmd->bindValue(':p0', $rec['id']);
+		$cmd->bindValue(':n1', $rec['name']);
+		$cmd->bindValue(':s1', strlen($rec['body']), \PDO::PARAM_INT);
+		$cmd->bindValue(':t1', $rec['type']);
+		$cmd->bindValue(':b1', $rec['body'], \PDO::PARAM_LOB);
 		$ret = $cmd->execute();
 
 		return $ret;

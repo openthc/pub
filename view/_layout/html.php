@@ -4,6 +4,9 @@
  *
  * SPDX-License-Identifier: GPL-3.0-only
  */
+
+declare(strict_types=1);
+
 ?>
 <!DOCTYPE html>
 <html translate="no">

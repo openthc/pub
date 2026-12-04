@@ -4,31 +4,37 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
+declare(strict_types=1);
+
 namespace OpenTHC\Pub\Controller;
 
+use OpenTHC\HTTP\Response;
 use OpenTHC\Sodium;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
 
 class Profile extends Base
 {
 	/**
-	 *
+	 * @param ServerRequestInterface $REQ
+	 * @param Response $RES
+	 * @param array<string, string> $ARG
 	 */
-	function __invoke($REQ, $RES, $ARG)
+	function __invoke($REQ, $RES, $ARG) : ResponseInterface
 	{
-		$want_list = explode(',', $_SERVER['HTTP_ACCEPT']);
-		$want_type = strtolower($want_list[0]);
+		$want_type = $this->getWantType($REQ);
 
 		$auth = '';
-		if ( ! empty($_SERVER['HTTP_AUTHORIZATION'])) {
-			$x = $_SERVER['HTTP_AUTHORIZATION'];
+		$x = $REQ->getHeaderLine('authorization');
+		if ( ! empty($x)) {
 			if ( ! preg_match('/^OpenTHC\s+([\w\-\.]{43,1024})$/', $x, $m)) {
 				return $RES->withJSON([
 					'data' => null,
 					'meta' => [ 'note' => 'Invalid Request [PCP-058]' ]
 				], 400);
 			}
-			$auth_box = \OpenTHC\Sodium::b64decode($m[1]);
-			$auth = \OpenTHC\Sodium::decrypt($auth_box, \OpenTHC\Config::get('openthc/pub/secret'), $ARG['pk']);
+			$auth_box = Sodium::b64decode($m[1]);
+			$auth = Sodium::decrypt($auth_box, \OpenTHC\Config::get('openthc/pub/secret'), $ARG['pk']);
 		}
 
 		$ret_data = [];
@@ -39,9 +45,15 @@ class Profile extends Base
 		]);
 
 		if (empty($chk)) {
-			$x = new \Slim\Exception\NotFoundException($REQ, $RES);
-			$x->note = 'Profile Not Found';
-			throw $x;
+			$ret_data = [
+				'data' => null,
+				'meta' => [ 'note' => 'Profile Not Found' ]
+			];
+			if ('text/html' == $want_type) {
+				$RES->getBody()->write(sprintf('<h1>%s</h1>', $ret_data['meta']['note']));
+				return $RES->withStatus(404)->withHeader('content-type', 'text/html; charset=utf-8');
+			}
+			return $RES->withJSON($ret_data, 404);
 		}
 
 		$ret_data = [
@@ -72,9 +84,10 @@ class Profile extends Base
 				$html.= __h(json_encode($ret_data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 				$html.= '</pre>';
 
-				return $RES->write($html);
+				$RES->getBody()->write($html);
 
-				break;
+				return $RES->withHeader('content-type', 'text/html; charset=utf-8');
+
 			case 'text/plain':
 				break;
 			default:
@@ -100,11 +113,11 @@ class Profile extends Base
 	}
 
 	/**
-	 *
+	 * @param array<string, string> $ARG
 	 */
-	function update($REQ, $RES, $ARG)
+	function update(ServerRequestInterface $REQ, Response $RES, array $ARG) : ResponseInterface
 	{
-		$chk = $this->authClientVerify();
+		$chk = $this->authClientVerify($REQ);
 		if (200 != $chk['code']) {
 			$ret_data = $chk;
 			$ret_code = $ret_data['code'];
@@ -151,7 +164,7 @@ class Profile extends Base
 		}
 		// Are the Contents of the Decrypted Thing what we want?
 		// (we want the content of the box to be the pk of the sk that encrypted the box)
-		if (sodium_compare($profile_pk, $profile_auth) !== 0) {
+		if ( ! hash_equals($profile_pk, $profile_auth)) {
 			return $RES->withJSON([
 				'data' => null,
 				'meta' => [ 'note' => 'Invalid Profile [PCM-142]' ]
@@ -178,15 +191,15 @@ class Profile extends Base
 
 		// }
 		$profile_data = '';
-		$profile_data_type = strtolower(strtok($_SERVER['CONTENT_TYPE'], ';'));
+		$profile_data_type = $this->getContentType($REQ);
 		switch ($profile_data_type) {
 			case 'application/json':
-				$profile_data = file_get_contents('php://input');
+				$profile_data = (string)$REQ->getBody();
 				$profile_data = json_decode($profile_data);
 				$profile_data = json_encode($profile_data);
 				break;
 			case 'text/plain':
-				$profile_data = file_get_contents('php://input');
+				$profile_data = (string)$REQ->getBody();
 				// Sanatize?
 				$profile_data = json_encode([
 					'text' => $profile_data

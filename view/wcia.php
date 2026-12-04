@@ -7,6 +7,8 @@
 // https://openthc.pub/Y6SCMwZu5WWOQRbpwRRbnqjJhMaNwmu44WmDq0jADD0/wcia.json
 // https://u35080139.ct.sendgrid.net/ls/click?upn=u001.2eQxAe-2BT3KYJRLMx-2Fa1CgygZFwCYXidBnJwiB-2F3wI-2Fs7o4YJ2qmwVmZrvJljvhP76K2k90msLWv8PiNAABaccEivRGAbEh-2Fg16r3MgiLOHQnpkBd9lg1ari0IcgUKP7PREwo_H-2BKmeYI2FXJCpe9GrCGPsxYxASdSJFGz4eajxEqqb4J8-2FLt1-2FHTyIsNRL7gNVzZnCL7pvsHMt0b6Z3SvMpRG4K63Cr5PsEfnnJ4Uizl-2FlnNRKgFsI0jGjACy0We1TczQlKz32yX1bpO9h8VoS8zdl8asE0tvNEkvEU7PdPNIs1mGeDqG8WRpODSZTYWShtF-2FMkoXem0UU-2BduAu3AWtM52w-3D-3D
 
+declare(strict_types=1);
+
 $link = '';
 if ( ! empty($_GET['source'])) {
 	$x = trim($_GET['source']);

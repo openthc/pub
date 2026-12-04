@@ -5,20 +5,30 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
+declare(strict_types=1);
+
 namespace OpenTHC\Pub\WCIA\Verify;
 
 class Base
 {
-	protected $doc = null;
+	/** @var array<string, mixed> */
+	protected array $doc = [];
 
-	protected $report = [];
+	/** @var array<int, array{string, string}> */
+	protected array $report = [];
 
-	function __construct($doc)
+	/**
+	 * @param array<string, mixed> $doc
+	 */
+	function __construct(array $doc)
 	{
 		$this->doc = $doc;
 	}
 
-	function _echo_report($report)
+	/**
+	 * @param array<int, array{string, string}> $report
+	 */
+	function _echo_report(array $report) : void
 	{
 		echo '<table class="table table-sm table-borderless table-hover mb-0">';
 		foreach ($report as $idx => $r) {
@@ -30,7 +40,10 @@ class Base
 		echo '</table>';
 	}
 
-	function _get($url)
+	/**
+	 * @return array{code: int, data: array<string, mixed>, meta: array<string, mixed>}
+	 */
+	function _get(string $url) : array
 	{
 		$url = trim($url);
 		if ( ! preg_match('/^http/', $url)) {
@@ -67,34 +80,45 @@ class Base
 		});
 		$res = curl_exec($req);
 		$inf = curl_getinfo($req);
-		curl_close($req);
 
 		return [
-			'code' => $inf['http_code'],
+			'code' => intval($inf['http_code']),
 			'data' => [
 				'head' => $res_head,
-				'body' => $res,
+				'body' => (is_string($res) ? $res : ''),
 			],
 			'meta' => $inf,
 		];
 	}
 
-	function _report_fail($c, $m)
+	/**
+	 * @return array{string, string}
+	 */
+	function _report_fail(string $c, string $m) : array
 	{
 		return [ $c, sprintf('<div class="text-danger fw-bold">%s</div>', $m) ];
 	}
 
-	function _report_good($c, $m)
+	/**
+	 * @return array{string, string}
+	 */
+	function _report_good(string $c, string $m) : array
 	{
 		return [ $c, sprintf('<div class="text-success">%s</div>', $m) ];
 	}
 
-	function _report_info($c, $m)
+	/**
+	 * @return array{string, string}
+	 */
+	function _report_info(string $c, string $m) : array
 	{
 		return [ $c, $m ];
 	}
 
-	function _report_warn($c, $m)
+	/**
+	 * @return array{string, string}
+	 */
+	function _report_warn(string $c, string $m) : array
 	{
 		return [ $c, sprintf('<div class="text-warning">%s</div>', $m) ];
 	}

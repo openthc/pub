@@ -5,35 +5,70 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
+declare(strict_types=1);
+
 namespace OpenTHC\Pub\Controller;
 
-// use OpenTHC\Sodium;
+use OpenTHC\HTTP\Response;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Message\UploadedFileInterface;
 
 class WCIA extends Base
 {
 	/**
-	 *
+	 * @param ServerRequestInterface $REQ
+	 * @param Response $RES
+	 * @param array<string, string> $ARG
 	 */
-	function __invoke($REQ, $RES, $ARG)
+	function __invoke($REQ, $RES, $ARG) : ResponseInterface
 	{
 		$data = [];
 		$data['page_title'] = 'WCIA Validator';
 
-		return $RES->write($this->render('wcia.php', $data));
+		$RES->getBody()->write($this->render('wcia.php', $data));
+
+		return $RES;
 	}
 
 	/**
 	 * Fetch the Document and Analyse
+	 *
+	 * The verify routines echo HTML, so buffer it and return as the response body
+	 *
+	 * @param array<string, string> $ARG
 	 */
-	function post($REQ, $RES, $ARG)
+	function post(ServerRequestInterface $REQ, Response $RES, array $ARG) : ResponseInterface
 	{
-		// Prefer Link
-		if ( ! empty($_POST['wcia-link'])) {
+		ob_start();
+		try {
+			$this->_post($REQ);
+		} finally {
+			$html = (string)ob_get_clean();
+		}
 
-			$url = $_POST['wcia-link'];
-			$url = trim($url);
+		$RES->getBody()->write($html);
+
+		return $RES->withHeader('content-type', 'text/html; charset=utf-8');
+	}
+
+	/**
+	 * Output (echo) the Analysis HTML
+	 */
+	protected function _post(ServerRequestInterface $REQ) : void
+	{
+		$post = $REQ->getParsedBody();
+		if ( ! is_array($post)) {
+			$post = [];
+		}
+
+		// Prefer Link
+		if ( ! empty($post['wcia-link'])) {
+
+			$url = trim((string)$post['wcia-link']);
 			if ( ! preg_match('/^http/', $url)) {
 				echo $this->_alert_fail('Invalid Link; needs to start with <strong>http</strong>');
+				return;
 			}
 
 			$req = _curl_init($url);
@@ -58,11 +93,10 @@ class WCIA extends Base
 			});
 			$res = curl_exec($req);
 			$inf = curl_getinfo($req);
-			curl_close($req);
 
 			$x = [];
 			if ( ! empty($inf['redirect_count'])) {
-				$x[] = sprintf('Redirected to <code>%s</code>', $inf['url']);
+				$x[] = sprintf('Redirected to <code>%s</code>', __h($inf['url']));
 			}
 			if ( ! empty($inf['total_time'])) {
 				$x[] = sprintf('Time: %0.3fs', $inf['total_time']);
@@ -75,7 +109,7 @@ class WCIA extends Base
 			echo '</h2>';
 			echo '<div class="" id="http-header-wrap">';
 			echo '<table class="table table-sm">';
-			printf('<tr><td>%s</td><td>%s</td></tr>', __h($res_head['HTTP']), $x);
+			printf('<tr><td>%s</td><td>%s</td></tr>', __h($res_head['HTTP'] ?? ''), $x);
 			unset($res_head['HTTP']);
 
 			ksort($res_head);
@@ -96,18 +130,25 @@ class WCIA extends Base
 			echo '</div>';
 			// echo '<pre>' . __h(json_encode($inf, JSON_PRETTY_PRINT)) . '</pre>';
 
-			switch ($res_head['content-type']) {
+			if ( ! is_string($res)) {
+				echo $this->_alert_fail(sprintf('Request Failed: %s', __h(curl_error($req))));
+				return;
+			}
+
+			$res_type = $res_head['content-type'] ?? '';
+			$res_type = strtolower(trim(explode(';', $res_type, 2)[0]));
+			switch ($res_type) {
 			case 'application/json':
 
 				$doc = json_decode($res, true);
 				if (empty($doc)) {
 					// $x = json_last_error_msg();
 					echo $this->_alert_fail('Invalid JSON Data');
-					exit;
+					return;
 				}
 				if ( ! is_array($doc)) {
 					echo $this->_alert_fail('Invalid JSON Data');
-					exit;
+					return;
 				}
 
 				$doc['@origin'] = $url;
@@ -119,47 +160,48 @@ class WCIA extends Base
 				echo '<iframe';
 				echo ' style="height: 50vh; width: 100%;"';
 				printf(' src="data:application/pdf;base64,%s"', $pdf_b64);
-				echo '</iframe>';
-				exit(0);
+				echo '></iframe>';
 				break;
 			default:
-				$x = sprintf('Invalid Content Type: <strong>%s</strong>.', __h($res_head['content-type']));
+				$x = sprintf('Invalid Content Type: <strong>%s</strong>.', __h($res_head['content-type'] ?? ''));
 				echo $this->_alert_fail($x);
-				exit;
 			}
 
-			exit;
+			return;
 		}
 
-		if (0 == $_FILES['wcia-file']['error']) {
+		$file_list = $REQ->getUploadedFiles();
+		$file = $file_list['wcia-file'] ?? null;
+		if (($file instanceof UploadedFileInterface) && (UPLOAD_ERR_OK == $file->getError())) {
 
-			$type = $_FILES['wcia-file']['type'];
-			$data = file_get_contents($_FILES['wcia-file']['tmp_name']);
+			$type = $file->getClientMediaType();
+			$data = (string)$file->getStream();
 			// Do Stuff
-			// var_dump($_FILES['wcia-file']);
 			$data = json_decode($data, true);
 			if (empty($data)) {
 				echo $this->_alert_fail('Invalid Data File');
-				exit;
+				return;
 			}
 		}
 
 		echo $this->_alert_fail('Invalid Link or File');
 
-		exit;
 	}
 
-	function _alert_fail($h)
+	function _alert_fail(string $h) : string
 	{
 		return sprintf('<div class="alert alert-danger">%s</div>', $h);
 	}
 
-	function verify_wcia_data($doc)
+	/**
+	 * @param array<string, mixed> $doc
+	 */
+	function verify_wcia_data(array $doc) : void
 	{
 		unset($doc['@contact']);
 
 		echo '<h2 class="text-bg-success rounded p-1">WCIA Data</h2>';
-		$x = strtoupper($doc['document_name']);
+		$x = strtoupper((string)($doc['document_name'] ?? ''));
 		unset($doc['document_name']);
 		switch ($x) {
 		case 'WCIA LAB RESULT SCHEMA':
@@ -171,13 +213,19 @@ class WCIA extends Base
 		}
 	}
 
-	function verify_wcia_data_b2b($doc)
+	/**
+	 * @param array<string, mixed> $doc
+	 */
+	function verify_wcia_data_b2b(array $doc) : void
 	{
 		$v = new \OpenTHC\Pub\WCIA\Verify\B2B($doc);
 		$v->verify();
 	}
 
-	function verify_wcia_data_lab($doc)
+	/**
+	 * @param array<string, mixed> $doc
+	 */
+	function verify_wcia_data_lab(array $doc) : void
 	{
 		$v = new \OpenTHC\Pub\WCIA\Verify\Lab($doc);
 		$v->verify();

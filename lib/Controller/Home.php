@@ -5,16 +5,20 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
+declare(strict_types=1);
+
 namespace OpenTHC\Pub\Controller;
 
-// use OpenTHC\Sodium;
+use Psr\Http\Message\ResponseInterface;
 
 class Home extends Base
 {
 	/**
-	 *
+	 * @param \Psr\Http\Message\ServerRequestInterface $REQ
+	 * @param \OpenTHC\HTTP\Response $RES
+	 * @param array<string, string> $ARG
 	 */
-	function __invoke($REQ, $RES, $ARG)
+	function __invoke($REQ, $RES, $ARG) : ResponseInterface
 	{
 		$RES->getBody()->write($this->render());
 		return $RES;
@@ -23,12 +27,12 @@ class Home extends Base
 	/***
 	 *
 	 */
-	function render($file=null, $data=null)
+	function render(mixed $file=null, mixed $data=null) : string
 	{
-		$origin = \OpenTHC\Config::get('openthc/pub/origin');
+		$origin = (string)\OpenTHC\Config::get('openthc/pub/origin');
 		// $origin = sprintf('https://%s', $_SERVER['SERVER_NAME']);
 
-		$readme_text = file_get_contents(APP_ROOT . '/README.md');
+		$readme_text = file_get_contents(APP_ROOT . '/README.md') ?: '';
 		$readme_html = _markdown($readme_text);
 		$readme_html = preg_replace('/<h1>.+?<\/h1>/', '', $readme_html);
 		$readme_html = str_replace('$SERVER', $origin, $readme_html);

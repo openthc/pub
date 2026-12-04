@@ -5,16 +5,18 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
+declare(strict_types=1);
+
 namespace OpenTHC\Pub\WCIA\Verify;
 
 class Lab extends Base
 {
-	function verify()
+	function verify() : void
 	{
 		$doc = $this->doc;
 
 		$report = [];
-		$x = $doc['document_schema_version'];
+		$x = (string)($doc['document_schema_version'] ?? '');
 		switch ($x) {
 		case '1.0.0.0':
 		case '1.0.0':
@@ -34,7 +36,7 @@ class Lab extends Base
 		}
 		unset($doc['document_schema_version']);
 
-		$x = $doc['document_origin'];
+		$x = $doc['document_origin'] ?? null;
 		// Match Original URL?
 		if (empty($x)) {
 			$report[] = $this->_report_warn('Document Origin', 'Missing Origin');
@@ -42,16 +44,16 @@ class Lab extends Base
 		unset($doc['document_origin']);
 
 		// Lab Result
-		$x = $doc['labresult_id'];
+		$x = $doc['labresult_id'] ?? '';
 		$report[] = $this->_report_info('Lab Result', __h($x));
 		unset($doc['labresult_id']);
 
 		// Lab Sample
-		$x = $doc['sample'];
+		$x = $doc['sample'] ?? null;
 		if ( ! empty($x)) {
 			// Stuff
 			if ( ! empty($x['id'])) {
-				$report[] = $this->_report_info('Lab Sample', $x['id']);
+				$report[] = $this->_report_info('Lab Sample', __h($x['id']));
 			}
 			// sample_source_id
 		} else {
@@ -59,8 +61,8 @@ class Lab extends Base
 		}
 		unset($doc['sample']);
 
-		$x = $doc['status'];
-		switch ($doc['status']) {
+		$x = $doc['status'] ?? '';
+		switch ($x) {
 		case 'fail':
 			$report[] = $this->_report_warn('Status', 'Failed');
 			break;
@@ -73,22 +75,22 @@ class Lab extends Base
 		}
 		unset($doc['status']);
 
-		$x = $doc['coa'];
+		$x = $doc['coa'] ?? null;
 		if ( ! empty($x)) {
-			$report[] = $this->_report_info('COA Link', sprintf('<a href="%s" target="_blank">%s</a>', __h($x), __h($x)));;
+			$report[] = $this->_report_info('COA Link', sprintf('<a href="%s" target="_blank">%s</a>', __h($x), __h($x)));
 		}
 		unset($doc['coa']);
 
-		foreach ($doc['metric_list'] as $i_lmg => $lmg) {
+		foreach (($doc['metric_list'] ?? []) as $i_lmg => $lmg) {
 			// test_id
 			// test_type == Group Name
-			$report[] = $this->_report_info('Lab Metric Group', sprintf('%s [%s]', __h($lmg['test_type']), __h($lmg['test_id'])) );
-			foreach ($lmg['metrics'] as $i_lrm => $lrm) {
+			$report[] = $this->_report_info('Lab Metric Group', sprintf('%s [%s]', __h($lmg['test_type'] ?? ''), __h($lmg['test_id'] ?? '')) );
+			foreach (($lmg['metrics'] ?? []) as $i_lrm => $lrm) {
 
-				$k = sprintf('%s / %s', __h($lrm['analyte_type']), __h($lrm['name']));
+				$k = sprintf('%s / %s', __h($lrm['analyte_type'] ?? ''), __h($lrm['name'] ?? ''));
 
-				$v = sprintf('%s %s', __h($lrm['qom']), __h($lrm['uom']));
-				switch ($lrm['status']) {
+				$v = sprintf('%s %s', __h($lrm['qom'] ?? ''), __h($lrm['uom'] ?? ''));
+				switch ($lrm['status'] ?? '') {
 				case 'fail':
 					$report[] = $this->_report_fail($k, $v);
 					break;
