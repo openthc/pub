@@ -39,7 +39,6 @@ class System_Test extends Base
 	{
 		// Has the Registered Endpoint
 		$url = sprintf('%s/pk', $this->_api_base);
-		echo "URL:$url\n";
 		$req = _curl_init($url);
 		$res = curl_exec($req);
 		$inf = curl_getinfo($req);

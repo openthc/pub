@@ -161,7 +161,7 @@ abstract class Base extends \PHPUnit\Framework\TestCase
 
 
 	/**
-	 * Get the Firest Message for a PK
+	 * Get the First Message for a PK
 	 */
 	function get_message_zero(string $sk, string $pk) : array
 	{
