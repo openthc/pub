@@ -18,22 +18,8 @@ _upsert_this_service($dbc_main, $dbc_auth);
 
 $dbc = new \Edoceo\Radix\DB\SQL(getenv('OPENTHC_DSN_PUB'));
 // $dbc = new \Edoceo\Radix\DB\SQL(sprintf('sqlite:%s/var/pub.sqlite', __DIR__));
-
-// $raw = sodium_crypto_box_keypair();
-// $pk0 = sodium_crypto_box_publickey($raw);
-// $sk0 = sodium_crypto_box_secretkey($raw);
-// $pk0b64 = enb64($pk0);
-// $sk0b64 = enb64($sk0);
-
-// $dbc->query('CREATE TABLE account (id PRIMARY KEY, created_at TEXT DEFAULT CURRENT_TIMESTAMP, link, body, meta)');
-$dbc->insert('profile', [
-	'id' => \OpenTHC\Config::get('openthc/pub/public'),
-	// 'link' => '/pk',
-	'name' => 'OpenTHC Pub Public Key',
-]);
-
+// $dbc->query('CREATE TABLE profile (id PRIMARY KEY, created_at TEXT DEFAULT CURRENT_TIMESTAMP, link, body, meta)');
 // $dbc->query('CREATE TABLE message (id PRIMARY KEY, created_at TEXT DEFAULT CURRENT_TIMESTAMP, pk_source, pk_target, nonce, crypt)');
-
 # sqlite3 $FILE <EOF
 # CREATE TRIGGER update_at_now BEFORE INSERT UPDATE ON account
 # BEGIN
@@ -51,6 +37,17 @@ $dbc->insert('profile', [
 // chown(sprintf('%s/var/pub.sqlite', __DIR__), 'www-data');
 // chgrp(sprintf('%s/var/pub.sqlite', __DIR__), 'www-data');
 
+$sql = <<<SQL
+INSERT INTO profile (id, name) VALUES (:p0, :pn)
+ON CONFLICT (id)
+DO UPDATE
+SET name = EXCLUDED.name
+SQL;
+
+	$dbc->query($sql, [
+	':p0' => \OpenTHC\Config::get('openthc/pub/public'),
+	':pn' => 'OpenTHC Pub Public Key',
+]);
 
 exit(0);
 
